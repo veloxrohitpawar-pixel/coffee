@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coffee & Complements Tracker</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Arial', sans-serif; background: linear-gradient(135deg, #6f4e37, #8b4513); min-height: 100vh; padding: 20px; }
+    .container { max-width: 1100px; margin: 0 auto; background: white; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); padding: 30px; }
+    h1 { color: #6f4e37; text-align: center; margin-bottom: 30px; font-size: 2.5em; }
+    .input-section { background: #f8f8f8; padding: 20px; border-radius: 10px; margin-bottom: 30px; }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap: 15px; margin-bottom: 15px; }
+    .form-group { display: flex; flex-direction: column; }
+    label { display: block; margin-bottom: 5px; font-weight: bold; color: #333; }
+    input[type="date"], input[type="number"], input[type="text"], select { width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 5px; font-size: 16px; }
+    .complements-section { margin-top: 10px; padding: 15px; background: #fff9f0; border-radius: 8px; border: 2px dashed #d4a574; }
+    .complement-item { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    .complement-item input[type="text"] { width: 200px; }
+    .complement-item input[type="number"] { width: 100px; }
+    .add-complement-btn, .remove-complement-btn { background: #8b7355; padding: 8px 15px; font-size: 14px; color: #fff; border: none; border-radius: 5px; cursor: pointer; }
+    .remove-complement-btn { background: #dc3545; padding: 5px 8px; }
+    button { background: #6f4e37; color: white; padding: 12px 25px; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; margin: 10px 5px; }
+    button:hover { background: #5a3d2b; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; margin-bottom: 30px; }
+    .stat-card { background: #6f4e37; color: white; padding: 20px; border-radius: 10px; text-align: center; }
+    .stat-number { font-size: 2em; font-weight: bold; }
+    .month-and-person { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 10px; margin-bottom: 15px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { border: 1px solid #ddd; padding: 12px; text-align: center; }
+    th { background: #6f4e37; color: white; }
+    tr:nth-child(even) { background: #f9f9f9; }
+    .delete-btn { background: #dc3545; padding: 5px 10px; font-size: 12px; }
+    .payment-section { background: #e8f5e8; padding: 20px; border-radius: 10px; margin-top: 20px; }
+    .complements-list { font-size: 12px; color: #666; }
+    .subheading { margin-top: 30px; color: #6f4e37; }
+    .person-summary { margin-top: 10px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>☕ Coffee & Complements Tracker</h1>
+
+    <div class="input-section">
+      <h2>Add Coffee Record</h2>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="date">Date:</label>
+          <input type="date" id="date">
+        </div>
+        <div class="form-group">
+          <label for="person">Person:</label>
+          <select id="person"></select>
+        </div>
+        <div class="form-group">
+          <label for="cups">Number of Cups:</label>
+          <input type="number" id="cups" min="1" value="1">
+        </div>
+        <div class="form-group">
+          <label for="pricePerCup">Price per Cup (₹):</label>
+          <input type="number" id="pricePerCup" step="0.01" value="10">
+        </div>
+      </div>
+
+      <div class="complements-section">
+        <h3>Complements with Coffee</h3>
+        <p style="margin-bottom: 15px; color: #666; font-size: 14px;">Add treats you had with your coffee (cream rolls, cookies, pastries, etc.)</p>
+        <div id="complementsContainer"></div>
+        <button type="button" class="add-complement-btn" onclick="addComplementField()">+ Add Complement</button>
+      </div>
+
+      <button onclick="addRecord()">Add Record</button>
+    </div>
+
+    <div class="month-and-person">
+      <div>
+        <label for="monthSelect">View Month:</label>
+        <select id="monthSelect" onchange="renderAll()">
+          <option value="">All Records</option>
+        </select>
+      </div>
+      <div>
+        <label for="personFilter">Filter by Person:</label>
+        <select id="personFilter" onchange="renderAll()">
+          <option value="">All People</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-number" id="totalCups">0</div>
+        <div>Total Cups</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="totalAmount">₹0</div>
+        <div>Total Amount</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="totalComplements">0</div>
+        <div>Total Complements</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="avgPerDay">0</div>
+        <div>Avg Cups/Day</div>
+      </div>
+    </div>
+
+    <h2>Coffee & Complements Records</h2>
+    <table id="recordsTable">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Person</th>
+          <th>Cups</th>
+          <th>Price/Cup</th>
+          <th>Coffee Cost</th>
+          <th>Complements</th>
+          <th>Complement Cost</th>
+          <th>Total Cost</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <h3 class="subheading">Per-Person Summary</h3>
+    <div class="person-summary">
+      <table id="personSummaryTable">
+        <thead>
+          <tr>
+            <th>Person</th>
+            <th>Total Cups</th>
+            <th>Total Complements</th>
+            <th>Total Amount</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="payment-section">
+      <h3>Monthly Payment Summary</h3>
+      <p>Use this information to make the monthly coffee and complements payment.</p>
+      <button onclick="exportData()">Export to CSV</button>
+      <button onclick="clearAllData()">Clear All Data</button>
+    </div>
+  </div>
+
+  <script>
+    // Configure members here (5–6 people)
+    const PEOPLE = ["Select user","Rohit", "Swapnil", "Pranay", "Ganesh", "Raheman", "Mayank","Khushal","Unknown"];
+
+    let records = JSON.parse(localStorage.getItem('coffeeRecords')) || [];
+    let complementCounter = 0;
+
+    document.addEventListener('DOMContentLoaded', function() {
+      // Default date: today (local time, editable)
+      document.getElementById('date').valueAsDate = new Date(); // avoids UTC off-by-one [ref]
+      populatePeopleSelectors();
+      populateMonthSelector();
+      renderAll();
+      addComplementField();
+    }); // [1][2][3]
+
+    function populatePeopleSelectors() {
+      const personSelect = document.getElementById('person');
+      const personFilter = document.getElementById('personFilter');
+      personSelect.innerHTML = '';
+      PEOPLE.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p;
+        opt.textContent = p;
+        personSelect.appendChild(opt);
+      });
+      personFilter.innerHTML = '<option value="">All People</option>';
+      PEOPLE.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p;
+        opt.textContent = p;
+        personFilter.appendChild(opt);
+      });
+    }
+
+    function addComplementField() {
+      const container = document.getElementById('complementsContainer');
+      const complementDiv = document.createElement('div');
+      complementDiv.className = 'complement-item';
+      complementDiv.id = `complement-${complementCounter}`;
+
+      complementDiv.innerHTML = `
+        <input type="text" placeholder="e.g., Cream Roll" id="complementName-${complementCounter}">
+        <input type="number" placeholder="Qty" min="1" value="1" id="complementQty-${complementCounter}">
+        <input type="number" placeholder="Price" step="0.01" value="0" id="complementPrice-${complementCounter}">
+        <button type="button" class="remove-complement-btn" onclick="removeComplementField(${complementCounter})">×</button>
+      `;
+
+      container.appendChild(complementDiv);
+      complementCounter++;
+    }
+
+    function removeComplementField(id) {
+      const element = document.getElementById(`complement-${id}`);
+      if (element) element.remove();
+    }
+
+    function getComplements() {
+      const complements = [];
+      const complementItems = document.querySelectorAll('.complement-item');
+
+      complementItems.forEach(item => {
+        const textInput = item.querySelector('input[type="text"]');
+        const idBase = item.id.replace('complement-', '');
+        const qtyInput = document.getElementById('complementQty-' + idBase);
+        const priceInput = document.getElementById('complementPrice-' + idBase);
+
+        if (textInput && textInput.value.trim()) {
+          complements.push({
+            name: textInput.value.trim(),
+            quantity: parseInt(qtyInput.value) || 1,
+            price: parseFloat(priceInput.value) || 0
+          });
+        }
+      });
+
+      return complements;
+    }
+
+    function addRecord() {
+      const date = document.getElementById('date').value;
+      const person = document.getElementById('person').value;
+      const cups = parseInt(document.getElementById('cups').value);
+      const pricePerCup = parseFloat(document.getElementById('pricePerCup').value);
+      const complements = getComplements();
+
+      if (!date) { alert('Please select a date.'); return; }
+      if (!person) { alert('Please select a person.'); return; }
+      if (cups < 1 || isNaN(cups)) { alert('Please enter a valid number of cups.'); return; }
+      if (pricePerCup <= 0 || isNaN(pricePerCup)) { alert('Please enter a valid price per cup.'); return; }
+
+      const coffeeCost = cups * pricePerCup;
+      const complementCost = complements.reduce((total, comp) => total + (comp.quantity * comp.price), 0);
+      const totalCost = coffeeCost + complementCost;
+
+      // Merge-by-date AND person
+      const existingIndex = records.findIndex(r => r.date === date && r.person === person);
+      if (existingIndex !== -1) {
+        const rec = records[existingIndex];
+        rec.cups += cups;
+        rec.coffeeCost = rec.cups * rec.pricePerCup;
+
+        const existingComplements = rec.complements || [];
+        complements.forEach(newComp => {
+          const found = existingComplements.find(ec => ec.name === newComp.name && ec.price === newComp.price);
+          if (found) {
+            found.quantity += newComp.quantity;
+          } else {
+            existingComplements.push(newComp);
+          }
+        });
+        rec.complements = existingComplements;
+        rec.complementCost = existingComplements.reduce((sum, c) => sum + c.quantity * c.price, 0);
+        rec.totalCost = rec.coffeeCost + rec.complementCost;
+      } else {
+        records.push({
+          id: Date.now(),
+          date,
+          person,
+          cups,
+          pricePerCup,
+          coffeeCost,
+          complements,
+          complementCost,
+          totalCost
+        });
+      }
+
+      saveToLocalStorage();
+      clearComplementFields();
+      document.getElementById('cups').value = 1;
+      renderAll();
+      populateMonthSelector();
+    }
+
+    function clearComplementFields() {
+      const container = document.getElementById('complementsContainer');
+      container.innerHTML = '';
+      complementCounter = 0;
+      addComplementField();
+    }
+
+    function deleteRecord(id) {
+      if (confirm('Are you sure you want to delete this record?')) {
+        records = records.filter(r => r.id !== id);
+        saveToLocalStorage();
+        renderAll();
+        populateMonthSelector();
+      }
+    }
+
+    function currentFilters() {
+      const monthFilter = document.getElementById('monthSelect').value;
+      const personFilter = document.getElementById('personFilter').value;
+      let filtered = records.slice();
+
+      if (monthFilter) {
+        filtered = filtered.filter(r => r.date.substring(0, 7) === monthFilter);
+      }
+      if (personFilter) {
+        filtered = filtered.filter(r => r.person === personFilter);
+      }
+      filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+      return filtered;
+    }
+
+    function renderAll() {
+      renderRecords();
+      renderStats();
+      renderPersonSummary();
+    }
+
+    function renderRecords() {
+      const tbody = document.querySelector('#recordsTable tbody');
+      tbody.innerHTML = '';
+      const filteredRecords = currentFilters();
+
+      filteredRecords.forEach(record => {
+        const tr = document.createElement('tr');
+
+        const complementsText = (record.complements || [])
+          .map(comp => `${comp.name} (${comp.quantity})`)
+          .join(', ') || 'None';
+
+        const coffeeCost = record.coffeeCost ?? (record.cups * record.pricePerCup);
+        const complementCost = record.complementCost ?? 0;
+        const totalCost = record.totalCost ?? coffeeCost;
+
+        tr.innerHTML = `
+          <td>${formatDate(record.date)}</td>
+          <td>${record.person || '-'}</td>
+          <td>${record.cups}</td>
+          <td>₹${record.pricePerCup.toFixed(2)}</td>
+          <td>₹${coffeeCost.toFixed(2)}</td>
+          <td class="complements-list">${complementsText}</td>
+          <td>₹${(complementCost).toFixed(2)}</td>
+          <td>₹${(totalCost).toFixed(2)}</td>
+          <td><button class="delete-btn" onclick="deleteRecord(${record.id})">Delete</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderStats() {
+      const filteredRecords = currentFilters();
+      let totalCups = 0;
+      let totalAmount = 0;
+      let totalComplements = 0;
+
+      filteredRecords.forEach(record => {
+        const coffeeCost = record.coffeeCost ?? (record.cups * record.pricePerCup);
+        const complementCost = record.complementCost ?? 0;
+        const totalCost = record.totalCost ?? coffeeCost;
+        const compsCount = (record.complements || []).reduce((sum, c) => sum + c.quantity, 0);
+
+        totalCups += record.cups;
+        totalAmount += totalCost;
+        totalComplements += compsCount;
+      });
+
+      document.getElementById('totalCups').textContent = totalCups;
+      document.getElementById('totalAmount').textContent = `₹${totalAmount.toFixed(2)}`;
+      document.getElementById('totalComplements').textContent = totalComplements;
+
+      const uniqueDays = new Set(filteredRecords.map(r => r.date)).size;
+      const avgPerDay = uniqueDays > 0 ? (totalCups / uniqueDays).toFixed(1) : 0;
+      document.getElementById('avgPerDay').textContent = avgPerDay;
+    }
+
+    function renderPersonSummary() {
+      const tbody = document.querySelector('#personSummaryTable tbody');
+      tbody.innerHTML = '';
+      const filtered = currentFilters();
+
+      const byPerson = {};
+      PEOPLE.forEach(p => byPerson[p] = { cups: 0, comps: 0, amount: 0 });
+
+      filtered.forEach(r => {
+        const person = r.person || 'Unknown';
+        if (!(person in byPerson)) byPerson[person] = { cups: 0, comps: 0, amount: 0 };
+        const compsCount = (r.complements || []).reduce((sum, c) => sum + c.quantity, 0);
+        const coffeeCost = r.coffeeCost ?? (r.cups * r.pricePerCup);
+        const totalCost = (r.totalCost ?? coffeeCost);
+
+        byPerson[person].cups += r.cups;
+        byPerson[person].comps += compsCount;
+        byPerson[person].amount += totalCost;
+      });
+
+      Object.keys(byPerson).forEach(person => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${person}</td>
+          <td>${byPerson[person].cups}</td>
+          <td>${byPerson[person].comps}</td>
+          <td>₹${byPerson[person].amount.toFixed(2)}</td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    function populateMonthSelector() {
+      const monthSelect = document.getElementById('monthSelect');
+      const currentValue = monthSelect.value;
+
+      const months = [...new Set(records.map(r => r.date.substring(0, 7)))].sort().reverse();
+
+      monthSelect.innerHTML = '<option value="">All Records</option>';
+      months.forEach(month => {
+        const option = document.createElement('option');
+        option.value = month;
+        option.textContent = formatMonth(month);
+        monthSelect.appendChild(option);
+      });
+
+      monthSelect.value = currentValue;
+    }
+
+    function formatDate(dateString) {
+      const date = new Date(dateString);
+      return date.toLocaleDateString('en-IN');
+    }
+
+    function formatMonth(monthString) {
+      const [year, month] = monthString.split('-');
+      const date = new Date(year, month - 1);
+      return date.toLocaleDateString('en-IN', { year: 'numeric', month: 'long' });
+    }
+
+    function saveToLocalStorage() {
+      localStorage.setItem('coffeeRecords', JSON.stringify(records));
+    }
+
+    function exportData() {
+      if (records.length === 0) { alert('No data to export!'); return; }
+
+      let csv = 'Date,Person,Cups,Price Per Cup,Coffee Cost,Complements,Complement Cost,Total Cost\n';
+      records.forEach(record => {
+        const complementsText = (record.complements || [])
+          .map(comp => `${comp.name}(${comp.quantity})`)
+          .join(';');
+
+        const coffeeCost = record.coffeeCost ?? (record.cups * record.pricePerCup);
+        const complementCost = record.complementCost ?? 0;
+        const totalCost = record.totalCost ?? coffeeCost;
+
+        csv += `${record.date},${record.person || ''},${record.cups},${record.pricePerCup},${coffeeCost},"${complementsText}",${complementCost},${totalCost}\n`;
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'coffee_and_complements_records.csv';
+      a.click();
+      window.URL.revokeObjectURL(url);
+    }
+
+    function clearAllData() {
+      if (confirm('Are you sure you want to clear all data? This action cannot be undone.')) {
+        records = [];
+        localStorage.removeItem('coffeeRecords');
+        renderAll();
+        populateMonthSelector();
+      }
+    }
+  </script>
+</body>
+</html>
